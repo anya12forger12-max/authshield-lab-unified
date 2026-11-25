@@ -132,6 +132,18 @@ class SessionService(ISessionService):
 
         return True
 
+    async def get_user_id(self, session_id: str) -> str | None:
+        """Return the account that owns a session, without trusting the client.
+
+        Used by API authentication dependencies to derive identity from the
+        validated session token instead of a client-supplied user-id header.
+        """
+        session = await self._session_repo.get_by_id(session_id)
+        if session is None:
+            return None
+        user_id = self._get_field(session, "user_id")
+        return str(user_id) if user_id else None
+
     async def renew_session(self, session_id: str) -> bool:
         """Extend the timeout of an active session.
 

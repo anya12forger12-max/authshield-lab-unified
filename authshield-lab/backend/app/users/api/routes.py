@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...shared.auth_dependencies import require_admin, require_session
 from ...shared.database import get_db_session
 from ...shared.events.event_bus import get_event_bus
 from ...shared.exceptions import NotFoundError, ValidationError
@@ -25,7 +26,9 @@ from ..services.identity_service import IdentityService
 from ..services.preference_service import PreferenceService
 from ..services.role_service import RoleService
 
-router = APIRouter(prefix="/users", tags=["users"])
+router = APIRouter(
+    prefix="/users", tags=["users"], dependencies=[Depends(require_session)]
+)
 
 
 def _get_identity_service(session: AsyncSession = Depends(get_db_session)) -> IdentityService:
@@ -50,6 +53,7 @@ async def list_users(
     per_page: int = Query(default=20, ge=1, le=100),
     role: str | None = Query(default=None),
     status: str | None = Query(default=None),
+    _admin: dict = Depends(require_admin),
     identity_service: IdentityService = Depends(_get_identity_service),
 ):
     """List all users with pagination and optional filters (admin)."""
@@ -82,6 +86,7 @@ async def search_users(
     status: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=20, ge=1, le=100),
+    _admin: dict = Depends(require_admin),
     identity_service: IdentityService = Depends(_get_identity_service),
 ):
     """Search users by query string."""
@@ -140,6 +145,7 @@ async def update_user_profile(
 @router.delete("/{user_id}")
 async def delete_user(
     user_id: str,
+    _admin: dict = Depends(require_admin),
     identity_service: IdentityService = Depends(_get_identity_service),
 ):
     """Soft-delete a user."""
@@ -156,6 +162,7 @@ async def delete_user(
 async def update_user_status(
     user_id: str,
     request: UpdateStatusRequest,
+    _admin: dict = Depends(require_admin),
     identity_service: IdentityService = Depends(_get_identity_service),
 ):
     """Update a user's account status (admin)."""
@@ -256,6 +263,7 @@ async def get_user_audit(
 async def export_user_data(
     user_id: str,
     request: ExportRequest,
+    _admin: dict = Depends(require_admin),
     identity_service: IdentityService = Depends(_get_identity_service),
 ):
     """Export all user data in the requested format."""

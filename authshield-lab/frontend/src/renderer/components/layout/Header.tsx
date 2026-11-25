@@ -74,8 +74,8 @@ export function Header() {
     setUserMenuOpen(false);
     const sessionId = getSessionId();
     try {
-      if (sessionId && user?.id) {
-        await logout(sessionId, user.id);
+      if (sessionId) {
+        await logout(sessionId);
       }
     } catch {
       // Signing out locally must succeed even if the server call fails.
