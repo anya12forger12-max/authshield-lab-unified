@@ -12,7 +12,10 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    host: true,
+    // Bind to loopback by default. `host: true` exposed the dev server — and
+    // through its /api proxy the localhost-only backend — to every device on
+    // the LAN. Opt in explicitly with VITE_DEV_HOST=0.0.0.0 when needed.
+    host: process.env.VITE_DEV_HOST || '127.0.0.1',
     // The FastAPI backend listens on 8000 (scripts/dev/setup.sh). Without this
     // proxy the renderer's relative /api/* requests hit the Vite dev server and
     // 404, which is what made every sign-in fail even with a correct URL.

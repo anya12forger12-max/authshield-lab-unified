@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 
 from ...config.constants import MODULE_AUTH
+from ...shared.auth_dependencies import require_session
 from ...shared.logging_config import get_logger
 from ...shared.responses import SuccessResponse
 from ..domain.models.request_models import (
@@ -301,20 +302,30 @@ async def login(
 )
 async def logout(
     request: LogoutRequest,
+    principal: dict[str, Any] = Depends(require_session),
     correlation_id: str = Depends(_get_correlation_id),
-    x_user_id: str | None = Header(None, alias="X-User-ID"),
     service: Any = Depends(_get_auth_service),
 ) -> SuccessResponse[LogoutResponse]:
-    """Log out the current user.
+    """Log out the session owner identified by the bearer token.
 
-    If no session_id is provided, all sessions for the user are terminated.
+    Identity comes only from the validated session. A caller may terminate its
+    own session, or explicitly request ``terminate_all``; it cannot terminate a
+    different user's sessions by guessing a user id or session id.
     """
-    user_id = x_user_id
-    if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="X-User-ID header is required for logout.",
-        )
+    user_id = principal["user_id"]
+
+    if request.session_id and request.session_id != principal["session_id"]:
+        owner_id = await service.get_session_user_id(request.session_id)
+        if owner_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Cannot terminate a session owned by another user.",
+            )
+
+    if not request.session_id and not request.terminate_all:
+        # Default to the current session only; never silently sign out every
+        # device just because the caller omitted the optional fields.
+        request = request.model_copy(update={"session_id": principal["session_id"]})
 
     result = await service.logout(user_id, request, correlation_id)
 

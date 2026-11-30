@@ -120,6 +120,18 @@ class AuthenticationService(IAuthenticationService):
                 message="An internal error occurred during session validation.",
             )
 
+    async def get_session_user_id(self, session_id: str) -> str | None:
+        """Return the account owning ``session_id`` after validation.
+
+        Used by API auth dependencies so that caller-supplied identity headers
+        cannot choose which user a request acts as.
+        """
+        try:
+            return await self._session_service.get_user_id(session_id)
+        except Exception:
+            logger.exception("session_owner_lookup_error", session_id=session_id)
+            return None
+
     async def renew_session(self, session_id: str) -> AuthenticationResult:
         """Renew / extend an active session.
 

@@ -209,17 +209,23 @@ describe('register', () => {
 });
 
 describe('logout', () => {
-  it('posts to /api/v1/auth/logout with the X-User-ID header', async () => {
+  it('posts to /api/v1/auth/logout with the session bearer token', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse(200, { message: 'Logout successful.', data: { success: true } }),
     );
 
-    await logout('sess-123', 'u-1');
+    await logout('sess-123');
 
     const { url, init } = lastCall();
     expect(url).toBe('/api/v1/auth/logout');
     const headers = init.headers as Record<string, string>;
-    expect(headers['X-User-ID']).toBe('u-1');
+    expect(headers.Authorization).toBe('Bearer sess-123');
+    expect(headers['X-User-ID']).toBeUndefined();
+  });
+
+  it('does not call the server without a session', async () => {
+    await logout(null);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

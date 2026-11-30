@@ -37,6 +37,15 @@ class ISessionService(ABC):
         """Return True if the session exists, is not expired, and is usable."""
         ...
 
+    async def get_user_id(self, session_id: str) -> str | None:
+        """Return the user that owns a validated session.
+
+        Non-abstract so existing test doubles remain valid. Implementations
+        that can resolve ownership should override it: API authentication must
+        derive identity from the session token, never from a request header.
+        """
+        return None
+
     @abstractmethod
     async def renew_session(self, session_id: str) -> bool:
         """Extend the timeout of an active session.

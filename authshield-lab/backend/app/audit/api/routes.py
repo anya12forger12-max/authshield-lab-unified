@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...shared.auth_dependencies import require_admin
 from ...shared.database import get_db_session
 from ...shared.events.event_bus import get_event_bus
 from ...shared.responses import SuccessResponse
@@ -16,7 +17,9 @@ from ..domain.models.response_models import (
 )
 from ..services.audit_service import AuditService
 
-router = APIRouter(prefix="/audit", tags=["audit"])
+router = APIRouter(
+    prefix="/audit", tags=["audit"], dependencies=[Depends(require_admin)]
+)
 
 
 def _get_audit_service(

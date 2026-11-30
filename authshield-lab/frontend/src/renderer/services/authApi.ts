@@ -241,14 +241,15 @@ export async function register(payload: RegisterPayload): Promise<RegisterResult
 /**
  * ``POST /auth/logout``.
  *
- * The backend requires the ``X-User-ID`` header; without it the request is
- * rejected with a 400. Callers should still clear local state in a ``finally``
+ * Identity is taken from the bearer session token, not from a client-supplied
+ * user id header. Callers should still clear local state in a ``finally``
  * block so a network failure cannot strand the user in a signed-in shell.
  */
-export async function logout(sessionId: string | null, userId: string): Promise<void> {
+export async function logout(sessionId: string | null): Promise<void> {
+  if (!sessionId) return;
   await request('/auth/logout', {
     method: 'POST',
-    headers: { 'X-User-ID': userId },
+    headers: { Authorization: `Bearer ${sessionId}` },
     body: JSON.stringify({ session_id: sessionId, terminate_all: false }),
   });
 }
